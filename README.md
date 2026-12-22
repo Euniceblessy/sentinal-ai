@@ -1,123 +1,208 @@
-# SENTINAL AI — Local-first Agentic RAG Knowledge Assistant
+# SENTINAL AI
+### Your Knowledge. Your Intelligence.
 
-**Your Knowledge. Your Intelligence.**
+**A local-first AI knowledge assistant that helps you interact with your documents using natural language.**
 
-SENTINAL AI lets you upload text-based PDFs, ask questions grounded in their contents, see page-level source references, retain conversation history, and use a restricted calculator tool. It is designed to run locally with free/open-source components.
+SENTINAL AI is a personal knowledge assistant built around Retrieval-Augmented Generation (RAG). It allows you to upload PDF documents, ask questions about their contents, and receive AI-generated answers supported by relevant document excerpts and page references.
 
-## MVP capabilities
-- PDF text extraction and page-aware chunking
-- Sentence-Transformer embeddings stored in persistent ChromaDB
-- Hybrid semantic + BM25 retrieval using reciprocal-rank fusion
-- Local answer generation through Ollama
-- Source excerpts and page references
-- Persistent chat history in SQLite
-- Restricted arithmetic calculator (no arbitrary code execution)
-- Basic request latency, p50/p95 and success-rate metrics
-- Docker Compose and GitHub Actions tests
+The goal behind this project is simple: make document-based knowledge easier to access while keeping the entire workflow local, without depending on paid AI APIs.
 
-## Requirements
-- Windows 10/11, macOS or Linux
-- Docker Desktop (or Docker Engine + Compose)
-- Internet for initial image/model downloads
-- Recommended: 16 GB RAM; 8 GB may work with a smaller model and patience
-- Storage: allow several GB for Docker images, model and embedding cache
+## What can SENTINAL AI do?
 
-This project has no paid API dependency. Internet/data, electricity, and hardware are not literally cost-free. Model and library licenses still apply. Public hosting is not included: the app is local by default.
+- **PDF Processing:** Extracts text from uploaded PDFs and divides it into manageable, page-aware chunks.
+- **Semantic Search:** Uses sentence-transformer embeddings to find information based on meaning.
+- **Hybrid Retrieval:** Combines semantic search with BM25 keyword search using Reciprocal Rank Fusion.
+- **Local AI Responses:** Uses Ollama to generate answers based on retrieved document context.
+- **Source References:** Displays relevant document excerpts, filenames, and page references.
+- **Conversation History:** Stores chat history locally using SQLite.
+- **Calculator Tool:** Supports basic arithmetic through a restricted calculator.
+- **Performance Metrics:** Tracks request latency, p50/p95 latency, and success rate.
 
-## Start with Docker (recommended)
-1. Install Docker Desktop and start it.
-2. Extract this repository and open a terminal in its root.
-3. Copy `.env.example` to `.env` (optional; defaults work).
-4. Build and start services:
+## How it works
+
+SENTINAL AI follows a Retrieval-Augmented Generation workflow:
+
+1. **Upload:** The user uploads a PDF document.
+2. **Extract:** Text is extracted and divided into page-aware chunks.
+3. **Index:** The chunks are converted into embeddings and stored in ChromaDB.
+4. **Retrieve:** A question is processed using semantic and BM25 retrieval.
+5. **Generate:** Relevant context is passed to a locally running language model through Ollama.
+6. **Respond:** The answer is displayed with source excerpts and page references.
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Streamlit |
+| Backend | FastAPI |
+| Language | Python |
+| Local LLM | Ollama |
+| Default model | Qwen 2.5 3B |
+| Embeddings | Sentence Transformers |
+| Vector Database | ChromaDB |
+| Keyword Search | BM25 |
+| Hybrid Ranking | Reciprocal Rank Fusion |
+| Local Storage | SQLite |
+| PDF Extraction | pypdf |
+| Containerization | Docker Compose |
+| Testing | Pytest, GitHub Actions |
+
+## Getting Started
+
+### Prerequisites
+
+- Windows 10/11, macOS, or Linux
+- Python 3.11 for local development
+- Docker Desktop or Docker Engine with Compose (for Docker setup)
+- Ollama
+- Internet access for initial package, model, and embedding downloads
+- Recommended: 16 GB RAM
+
+The project does not require a paid API key. However, local model downloads and hardware usage still require storage, internet access, and electricity.
+
+### Option 1: Run with Docker
+
+1. Install Docker Desktop and make sure it is running.
+2. Clone this repository:
+
+   ```bash
+   git clone https://github.com/Euniceblessy/sentinal-ai.git
+   cd sentinal-ai
+   ```
+
+3. Create your environment file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   On Windows, you can also copy `.env.example` to `.env` using File Explorer.
+
+4. Build and start the services:
 
    ```bash
    docker compose up --build -d
    ```
 
-5. Download the local model into Ollama:
+5. Download the language model:
 
    ```bash
    docker compose exec ollama ollama pull qwen2.5:3b
    ```
 
-6. Open:
-   - UI: http://localhost:8501
-   - API docs: http://localhost:8000/docs
-   - Health: http://localhost:8000/health
+6. Open the application:
 
-The first startup downloads Python packages and the embedding model. Keep the API container running while this completes. If your machine cannot run `qwen2.5:3b`, change `OLLAMA_MODEL` in `.env` to a smaller compatible model available in Ollama, then restart the API.
+   - **SENTINAL AI:** http://localhost:8501
+   - **API Documentation:** http://localhost:8000/docs
+   - **Health Check:** http://localhost:8000/health
 
-## Run without Docker (developer mode)
-Install Python 3.11, install Ollama, then:
+The first startup may take some time because dependencies and models need to be downloaded.
 
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\\Scripts\\Activate.ps1
-# macOS/Linux:
-source .venv/bin/activate
-pip install -r requirements.txt
-ollama pull qwen2.5:3b
-```
+### Option 2: Run Locally
 
-Terminal 1:
-```bash
-# Windows PowerShell:
-$env:OLLAMA_URL="http://localhost:11434"
-# macOS/Linux:
-export OLLAMA_URL="http://localhost:11434"
-uvicorn backend.main:app --reload
-```
+1. Clone the repository:
 
-Terminal 2:
-```bash
-streamlit run frontend/app.py
-```
+   ```bash
+   git clone https://github.com/Euniceblessy/sentinal-ai.git
+   cd sentinal-ai
+   ```
 
-## Use it
-1. Upload a text-based PDF in the sidebar and select **Index PDF**.
-2. Ask questions about the uploaded document.
-3. Expand **Sources** to inspect filenames, pages and evidence excerpts.
-4. Try `calculate 18 * (4 + 2)` to test the calculator.
-5. Use **New conversation** for a fresh session; **Clear saved conversation** deletes the current session history.
+2. Create and activate a virtual environment:
 
-Scanned/image-only PDFs are not OCR'd in this MVP. Password-protected or malformed PDFs may fail. Answers can still be wrong: verify important information against the cited page.
+   **Windows CMD:**
 
-## API
-- `GET /health`
-- `POST /documents/upload` (multipart field `file`)
-- `GET /documents`
-- `DELETE /documents/{document_id}`
-- `POST /chat` with `{"session_id":"demo","message":"What is this document about?"}`
-- `GET /history/{session_id}`
-- `DELETE /history/{session_id}`
-- `GET /search?q=your%20query&k=5`
-- `GET /metrics`
+   ```cmd
+   python -m venv .venv
+   .venv\Scripts\activate.bat
+   ```
 
-## Tests
+   **macOS/Linux:**
+
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+
+3. Install dependencies:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Install Ollama and download the model:
+
+   ```bash
+   ollama pull qwen2.5:3b
+   ```
+
+5. Start the backend in the first terminal:
+
+   ```bash
+   uvicorn backend.main:app --reload
+   ```
+
+6. Start the frontend in a second terminal:
+
+   ```bash
+   streamlit run frontend/app.py
+   ```
+
+7. Open http://localhost:8501 in your browser.
+
+## Using the Application
+
+1. Upload a text-based PDF using the sidebar.
+2. Index the document.
+3. Ask questions in natural language.
+4. Review the generated answer and expand the Sources section to inspect supporting excerpts and page references.
+5. Try a calculation such as `calculate 18 * (4 + 2)`.
+6. Start a new conversation whenever you want a separate session.
+
+## API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Check API health |
+| POST | `/documents/upload` | Upload a PDF |
+| GET | `/documents` | List indexed documents |
+| DELETE | `/documents/{document_id}` | Remove a document |
+| POST | `/chat` | Ask a question |
+| GET | `/history/{session_id}` | Retrieve conversation history |
+| DELETE | `/history/{session_id}` | Clear conversation history |
+| GET | `/search` | Search indexed content |
+| GET | `/metrics` | View request metrics |
+
+Interactive API documentation is available at `/docs` when the backend is running.
+
+## Running Tests
+
+Run the test suite from the project root:
+
 ```bash
 pytest -q
 ```
 
-## Benchmarking honestly
-Create a small dataset with questions, expected answer facts, and the page(s) containing evidence. Compare:
-1. semantic retrieval only,
-2. BM25 only,
-3. hybrid retrieval.
+The tests cover selected core functionality, including calculator restrictions and API health checks.
 
-Record Recall@5 and citation correctness, and report measured p50/p95 from `/metrics`. Do not claim a score until you run the experiment. The included metrics endpoint measures request latency and success rate; it does not claim answer faithfulness automatically.
+## Evaluation and Performance
 
-## Troubleshooting
-- **Model not found:** run `docker compose exec ollama ollama pull qwen2.5:3b`.
-- **Ollama not ready:** wait, then retry; check `docker compose logs ollama`.
-- **Slow first request:** the embedding model may be downloading or initializing.
-- **Out of memory:** stop other applications and use a smaller Ollama model. A smaller quantized model may still be slow on CPU.
-- **PDF returns no text:** it may be scanned; OCR is not included.
-- **Port busy:** change the host side of the port mapping in `docker-compose.yml`.
+I also included a benchmarking template to help evaluate retrieval quality.
 
-## Project structure
+A useful evaluation can compare:
+
+- Semantic retrieval
+- BM25 keyword retrieval
+- Hybrid retrieval
+
+Possible evaluation measures include Recall@5, citation correctness, and request latency.
+
+The `/metrics` endpoint provides request-performance measurements. Answer faithfulness and retrieval quality require separate evaluation; they should not be assumed from latency metrics alone.
+
+## Project Structure
+
 ```text
 sentinal-ai/
+│
 ├── backend/
 │   ├── agent.py
 │   ├── config.py
@@ -127,9 +212,15 @@ sentinal-ai/
 │   ├── main.py
 │   ├── retrieval.py
 │   └── schemas.py
-├── frontend/app.py
+│
+├── frontend/
+│   └── app.py
+│
 ├── tests/
-├── .github/workflows/ci.yml
+├── docs/
+├── assets/
+├── .github/workflows/
+│
 ├── Dockerfile.api
 ├── Dockerfile.frontend
 ├── docker-compose.yml
@@ -137,13 +228,32 @@ sentinal-ai/
 └── README.md
 ```
 
-## Security and deployment boundary
-This is a portfolio MVP, not a hardened public multi-user service. It has no user authentication, tenant isolation, rate limiting, malware scanning, or TLS termination. Do not expose it directly to the public internet or upload confidential documents. Before public deployment, add authentication, authorization, request limits, HTTPS/reverse proxy, secret management, backups, and abuse monitoring. A local Ollama service is not automatically reachable by a free cloud-hosted frontend.
+## Current Limitations
 
-## Next upgrades
-- OCR for scanned PDFs
-- Optional cross-encoder reranker
-- User authentication and per-user document isolation
-- Evaluation harness with labelled relevance judgments
-- OpenTelemetry/Langfuse tracing
-- Streaming responses and live-data tools
+SENTINAL AI is currently a local portfolio MVP. Some limitations are intentional and documented:
+
+- OCR for scanned or image-only PDFs is not included.
+- Answers may occasionally be inaccurate, so important information should be checked against the cited sources.
+- The application does not currently include user authentication or multi-user access controls.
+- Public production deployment requires additional security measures, including authentication, authorization, HTTPS, request limits, and secure secret management.
+- Performance depends on the available hardware and local model.
+
+Please do not expose the application directly to the public internet or upload confidential documents.
+
+## Future Improvements
+
+There are several areas I would like to explore as the project develops:
+
+- OCR support for scanned PDFs
+- Cross-encoder reranking for improved retrieval
+- Improved retrieval and answer-quality evaluation
+- Streaming AI responses
+- User authentication and document-level access controls
+- Observability and tracing with tools such as OpenTelemetry or Langfuse
+- Additional agent tools and integrations
+
+---
+
+**Built as a hands-on exploration of local AI, Agentic RAG, hybrid search, and practical knowledge retrieval.**
+
+*Your Knowledge. Your Intelligence.*
